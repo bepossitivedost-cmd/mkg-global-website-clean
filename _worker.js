@@ -660,6 +660,7 @@ export default {
       return new Response('User-agent: *\\nAllow: /\\nSitemap: ' + new URL('/sitemap.xml', request.url).toString() + '\\n', { headers: { 'content-type':'text/plain; charset=utf-8', 'cache-control':'public, max-age=3600' } });
     }
     if (url.pathname === '/inventory.seed.json') return new Response('Not found', { status: 404 });
+    if (url.pathname.toLowerCase() === '/inventory.csv.xlsx') return new Response('Not found', { status: 404 });
     if (url.pathname === '/google-product-feed.xml') {
       return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });
       /*
