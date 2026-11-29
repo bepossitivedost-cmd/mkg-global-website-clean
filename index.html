@@ -2875,7 +2875,11 @@
       const isRefurbOrOpenDevice = isDevice && (conditionText.includes('refurb') || conditionText.includes('open'));
       const defaultWarranty = item.Warranty || (isSealPacked ? '1 year' : '6 months');
 
-      if (isSealPacked) {
+      if (!customerAuthenticated) {
+        activeModalWarrantyPrice = 0;
+        activeModalWarrantyLabel = '';
+        warrantyContainer.innerHTML = '<p class="text-xs text-slate-500 font-semibold">Login to view pricing and available warranty plans.</p>';
+      } else if (isSealPacked) {
         // Seal packed items: brand warranty is included. No paid percentage plan.
         activeModalWarrantyPrice = 0;
         activeModalWarrantyLabel = `${defaultWarranty} Brand Warranty Included`;
@@ -3016,8 +3020,8 @@
       if (!activeModalItem) return;
       const base = cleanPrice(activeModalItem.SuperDealPrice);
       const total = base + activeModalWarrantyPrice;
-      document.getElementById('modal-selling-price').innerText = formatINR(total);
-      document.getElementById('modal-action-total').innerText = formatINR(total);
+      document.getElementById('modal-selling-price').innerText = customerAuthenticated ? formatINR(total) : 'Login to view price';
+      document.getElementById('modal-action-total').innerText = customerAuthenticated ? formatINR(total) : 'Login';
     }
 
     function updateGalleryView() {
