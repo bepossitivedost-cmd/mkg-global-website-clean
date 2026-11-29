@@ -234,6 +234,102 @@ async function logout(request, env) {
   return json({ ok: true }, 200, { 'set-cookie': 'mkg_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
 }
 
+
+function customerSessionToken(request) {
+  return cookieValue(request, 'mkg_customer_session');
+}
+async function ensureCustomerTables(env) {
+  if (!env.MKG_CUSTOMERS) throw new Error('MKG_CUSTOMERS D1 binding is missing.');
+  await env.MKG_CUSTOMERS.prepare(`CREATE TABLE IF NOT EXISTS customers (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    city TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+  )`).run();
+  await env.MKG_CUSTOMERS.prepare(`CREATE TABLE IF NOT EXISTS customer_sessions (
+    token TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  )`).run();
+}
+async function getCustomer(request, env) {
+  if (!env.MKG_CUSTOMERS) return null;
+  const token = customerSessionToken(request);
+  if (!token) return null;
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const row = await env.MKG_CUSTOMERS.prepare(
+      'SELECT c.id, c.name, c.city, c.email FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.token=? AND s.expires_at>?'
+    ).bind(token, now).first();
+    if (row) await env.MKG_CUSTOMERS.prepare('UPDATE customers SET last_seen_at=? WHERE id=?').bind(new Date().toISOString(), row.id).run();
+    return row || null;
+  } catch { return null; }
+}
+function hideCustomerPrices(item) {
+  const copy = { ...item };
+  delete copy.SuperDealPrice;
+  delete copy.B2BPrice;
+  delete copy.MRP;
+  return copy;
+}
+async function customerVerify(request, env) {
+  if (!env.MKG_CUSTOMERS || !cleanText(env.MSG91_AUTHKEY)) return json({ error: 'Customer authentication is not configured.' }, 503);
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const name = cleanText(body.name).slice(0, 100);
+  const city = cleanText(body.city).slice(0, 100);
+  const email = cleanText(body.email).toLowerCase().slice(0, 254);
+  const accessToken = cleanText(body.accessToken);
+  if (!name || !city || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !accessToken) {
+    return json({ error: 'Name, city, valid email and verified OTP token are required.' }, 400);
+  }
+  let verifyResponse;
+  try {
+    verifyResponse = await fetch('https://api.msg91.com/api/v5/widget/verifyAccessToken', {
+      method: 'POST',
+      headers: { authkey: cleanText(env.MSG91_AUTHKEY), 'content-type': 'application/json' },
+      body: JSON.stringify({ 'access-token': accessToken })
+    });
+  } catch {
+    return json({ error: 'Could not contact OTP verification service. Please try again.' }, 502);
+  }
+  let verified = {};
+  try { verified = await verifyResponse.json(); } catch {}
+  const verifiedEmail = cleanText(verified.message).toLowerCase();
+  if (!verifyResponse.ok || verified.type !== 'success' || verifiedEmail !== email) {
+    return json({ error: 'Email OTP verification failed. Please request a fresh OTP.' }, 401);
+  }
+  try {
+    await ensureCustomerTables(env);
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    await env.MKG_CUSTOMERS.prepare(
+      'INSERT INTO customers (id,name,city,email,created_at,last_seen_at) VALUES (?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, city=excluded.city, last_seen_at=excluded.last_seen_at'
+    ).bind(id, name, city, email, now, now).run();
+    const customer = await env.MKG_CUSTOMERS.prepare('SELECT id,name,city,email FROM customers WHERE email=?').bind(email).first();
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
+    await env.MKG_CUSTOMERS.prepare('INSERT INTO customer_sessions (token,customer_id,expires_at,created_at) VALUES (?,?,?,?)')
+      .bind(token, customer.id, expires, now).run();
+    return json({ ok: true, customer }, 200, {
+      'set-cookie': `mkg_customer_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`,
+      'cache-control': 'no-store'
+    });
+  } catch (error) {
+    return json({ error: 'Could not save customer registration. Please try again.' }, 500);
+  }
+}
+async function customerLogout(request, env) {
+  const token = customerSessionToken(request);
+  if (token && env.MKG_CUSTOMERS) {
+    try { await env.MKG_CUSTOMERS.prepare('DELETE FROM customer_sessions WHERE token=?').bind(token).run(); } catch {}
+  }
+  return json({ ok: true }, 200, { 'set-cookie': 'mkg_customer_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+}
+
 async function getSeed(env, request) {
   const asset = await env.ASSETS.fetch(new Request(new URL('/inventory.seed.json', request.url)));
   if (!asset.ok) return [];
@@ -527,10 +623,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if ((url.pathname === '/admin' || url.pathname === '/admin/') && request.method === 'GET') return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
-    if (url.pathname === '/api/admin/login' && request.method === 'POST') return login(request, env);
+    if (url.pathname === '/api/admin/login' && request.method === 'POST') return login(request, env);\n    if (url.pathname === '/api/customer/verify' && request.method === 'POST') return customerVerify(request, env);\n    if (url.pathname === '/api/customer/logout' && request.method === 'POST') return customerLogout(request, env);\n    if (url.pathname === '/api/customer/session' && request.method === 'GET') return json({ authenticated: !!(await getCustomer(request, env)), customer: await getCustomer(request, env) }, 200, { 'cache-control': 'no-store' });
     if (url.pathname === '/api/admin/logout' && request.method === 'POST') return logout(request, env);
     if (url.pathname === '/api/admin/session' && request.method === 'GET') return json({ authenticated: await isAdmin(request, env) });
-    if (url.pathname === '/api/inventory' && request.method === 'GET') return json(await getInventory(env, request), 200, { 'cache-control': 'no-store' });
+    if (url.pathname === '/api/inventory' && request.method === 'GET') { const items = await getInventory(env, request); const customer = await getCustomer(request, env); return json(customer ? items : items.map(hideCustomerPrices), 200, { 'cache-control': 'no-store' }); }
     if (url.pathname === '/api/product' && request.method === 'GET') {
       const slug = String(url.searchParams.get('slug') || '').trim().toLowerCase();
       const productId = String(url.searchParams.get('id') || '').trim();
@@ -539,7 +635,7 @@ export default {
       const item = (productId ? items.find(x => String(x.id) === productId) : null)
         || (slug ? items.find(x => productSlugMatches(x, slug)) : null);
       if (!item) return json({ error: 'Product not found.' }, 404, { 'cache-control': 'no-store' });
-      return json(item, 200, { 'cache-control': 'no-store' });
+      return json((await getCustomer(request, env)) ? item : hideCustomerPrices(item), 200, { 'cache-control': 'no-store' });
     }
     if (url.pathname === '/api/admin/image' && request.method === 'POST') return handleImageUpload(request, env);
     if (url.pathname === '/api/admin/clear-images' && request.method === 'POST') return handleClearAllImages(request, env);
@@ -555,13 +651,13 @@ export default {
     if (url.pathname === '/robots.txt') {
       return new Response('User-agent: *\\nAllow: /\\nSitemap: ' + new URL('/sitemap.xml', request.url).toString() + '\\n', { headers: { 'content-type':'text/plain; charset=utf-8', 'cache-control':'public, max-age=3600' } });
     }
-    if (url.pathname === '/google-product-feed.xml') {
+    if (url.pathname === '/inventory.seed.json') return new Response('Not found', { status: 404 });\n    if (url.pathname === '/google-product-feed.xml') {\n      return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });\n      /*
       const items=await getInventory(env,request);
       return new Response(googleProductXml(items,new URL(request.url).origin), {
         headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=300'}
       });
     }
-    if (url.pathname === '/sitemap.xml') {
+      */\n    }\n    if (url.pathname === '/sitemap.xml') {
       const items=await getInventory(env,request);
       return new Response(sitemapXml(items,new URL(request.url).origin), { headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=300'} });
     }
@@ -580,7 +676,7 @@ export default {
         // cannot turn a direct product URL into a plain homepage.
         return new Response(html,{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
       }
-      return new Response(productSeoHtml(item,request.url,html),{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
+      const pageItem = (await getCustomer(request, env)) ? item : hideCustomerPrices(item);\n      return new Response(productSeoHtml(pageItem,request.url,html),{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
     }
     return env.ASSETS.fetch(request);
   }
