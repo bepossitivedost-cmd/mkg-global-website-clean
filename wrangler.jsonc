@@ -12,5 +12,12 @@
       "binding": "MKG_IMAGES",
       "id": "7abd8e828ca8446ca76f6dde698e2dc4"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "MKG_CUSTOMERS",
+      "database_name": "mkg-customers",
+      "database_id": "3fe2978d-3c36-41c1-919d-746cbf715693"
+    }
   ]
 }
