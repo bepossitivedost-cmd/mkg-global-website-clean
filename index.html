@@ -2361,6 +2361,7 @@
     }
 
     async function loadInventory() {
+      try { const sessionResponse = await fetch('/api/customer/session', { cache: 'no-store' }); const sessionData = await sessionResponse.json(); customerAuthenticated = !!sessionData.authenticated; } catch { customerAuthenticated = false; }
       const directItem = await resolveProductFromApi();
       try {
         const response = await fetch('/api/inventory', { cache: 'no-store' });
@@ -2661,8 +2662,11 @@
 
             <!-- Pricing Row: keep MOQ/MOV rules off product listings -->
             <div class="mt-3 flex flex-wrap items-center gap-2">
-              <span class="text-xl font-black text-mkgTeal">${dealPrice > 0 ? formatINR(dealPrice) : 'Price unavailable'}</span>
-              ${mrp > 0 ? `<span class="text-xs text-slate-400 line-through">${formatINR(mrp)}</span>` : ''}
+              ${customerAuthenticated ? `
+                <span class="text-xl font-black text-mkgTeal">${dealPrice > 0 ? formatINR(dealPrice) : 'Price unavailable'}</span>
+                ${mrp > 0 ? `<span class="text-xs text-slate-400 line-through">${formatINR(mrp)}</span>` : ''}
+                ${Number(item.B2BPrice || 0) > 0 ? `<span class="text-xs font-black text-orange-700">B2B: ${formatINR(item.B2BPrice)}</span>` : ''}
+              ` : `<button type="button" onclick="event.stopPropagation(); openCustomerGate('${String(item.id).replace(/'/g,"&#39;")}')" class="text-sm font-black text-mkgTeal underline">Register / Login to View Price</button>`}
             </div>
           </div>
         </div>
@@ -2674,7 +2678,7 @@
             </button>
           ` : `
             <button onclick="event.stopPropagation(); openProductModal('${item.id}')" class="w-full py-2.5 bg-mkgTeal hover:bg-mkgTealDark text-white font-black text-xs rounded-xl shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5">
-              <span>⚡ View Details & Buy</span>
+              <span>⚡ ${customerAuthenticated ? 'View Details & Buy' : 'View Details'}</span>
             </button>
           `}
         </div>
@@ -2822,6 +2826,8 @@
       const modalPriceRow = document.querySelector('#modal-selling-price')?.parentElement;
       const isAccessory = String(item.Category || '').toLowerCase() === 'accessories';
       if (modalPriceRow) modalPriceRow.classList.remove('hidden');
+      const modalPriceLabel = document.getElementById('modal-selling-price');
+      if (modalPriceLabel && !customerAuthenticated) modalPriceLabel.innerText = 'Login to view price';
       const modalActionBtn = document.getElementById('modal-add-cart-btn');
       if (modalActionBtn) modalActionBtn.innerHTML = 'Add to Cart • <span id="modal-action-total">₹0</span>';
 
@@ -2829,11 +2835,16 @@
       // Show only an OUT OF STOCK strip when Qty is zero; otherwise show no stock count.
       const qty = isManuallySoldOut(item) ? 0 : (parseInt(item.Qty) || 0);
       const stockInfo = document.getElementById('modal-stock-info');
-      if (qty > 0) {
+      if (qty > 0 && customerAuthenticated) {
         stockInfo.innerHTML = '';
         stockInfo.classList.add('hidden');
         document.getElementById('modal-add-cart-btn').disabled = false;
         document.getElementById('modal-add-cart-btn').className = "w-full py-3 bg-mkgTeal hover:bg-mkgTealDark text-white font-black text-sm rounded-xl shadow-sm transition-all active:scale-[0.98]";
+      } else if (!customerAuthenticated && qty > 0) {
+        stockInfo.innerHTML = '<button type="button" onclick="openCustomerGate()" class="font-black text-mkgTeal underline">Register / Login to view price and buy</button>';
+        stockInfo.classList.remove('hidden');
+        document.getElementById('modal-add-cart-btn').disabled = true;
+        document.getElementById('modal-add-cart-btn').className = "w-full py-3 bg-slate-300 text-slate-500 font-black text-sm rounded-xl cursor-not-allowed";
       } else {
         stockInfo.innerHTML = `<span class="text-red-600 font-black">OUT OF STOCK</span>`;
         stockInfo.classList.remove('hidden');
@@ -2842,9 +2853,10 @@
       }
 
       // MRP & Savings
-      const mrp = cleanPrice(item.MRP);
-      const dealPrice = cleanPrice(item.SuperDealPrice);
+      const mrp = customerAuthenticated ? cleanPrice(item.MRP) : 0;
+      const dealPrice = customerAuthenticated ? cleanPrice(item.SuperDealPrice) : 0;
       document.getElementById('modal-mrp-price').innerText = mrp > 0 ? formatINR(mrp) : '';
+      if (customerAuthenticated && Number(item.B2BPrice || 0) > 0) document.getElementById('modal-mrp-price').innerText += '  •  B2B ' + formatINR(item.B2BPrice);
 
       const savingsBadge = document.getElementById('modal-savings-badge');
       if (mrp > 0 && dealPrice < mrp) {
@@ -3100,6 +3112,7 @@ function openProductFromUrl() {
 
     function addModalItemToCart() {
       if (!activeModalItem) return;
+      if (!customerAuthenticated) { openCustomerGate(activeModalItem.id); return; }
 
       const base = cleanPrice(activeModalItem.SuperDealPrice);
       const cartEntry = {
@@ -3694,6 +3707,117 @@ function openProductFromUrl() {
         closeProductModal(false);
       }
     });
+  </script>
+
+  <div id="mkg-customer-gate" class="fixed inset-0 z-[120] hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl relative">
+      <button type="button" onclick="closeCustomerGate()" class="absolute top-3 right-4 text-2xl text-slate-400" aria-label="Close">&times;</button>
+      <div class="text-xs font-black tracking-widest text-mkgTeal uppercase">MKG GLOBAL</div>
+      <h2 class="text-xl font-black text-slate-900 mt-1">Register / Login</h2>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Verify your email to view product prices and B2B deals.</p>
+      <div id="mkg-register-fields" class="space-y-3">
+        <input id="mkg-customer-name" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="Full Name" autocomplete="name">
+        <input id="mkg-customer-city" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="City" autocomplete="address-level2">
+        <input id="mkg-customer-email" type="email" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="Email Address" autocomplete="email">
+        <div id="mkg-captcha" class="min-h-[10px]"></div>
+        <button id="mkg-send-otp" type="button" onclick="mkgSendOtp()" class="w-full rounded-xl bg-mkgTeal text-white font-black py-3">Send Email OTP</button>
+      </div>
+      <div id="mkg-otp-fields" class="hidden space-y-3 mt-3">
+        <input id="mkg-customer-otp" inputmode="numeric" maxlength="8" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm tracking-widest" placeholder="Enter OTP">
+        <button type="button" onclick="mkgVerifyOtp()" class="w-full rounded-xl bg-mkgTeal text-white font-black py-3">Verify OTP & Continue</button>
+        <button type="button" onclick="mkgSendOtp(true)" class="w-full text-sm text-mkgTeal font-bold underline">Resend OTP</button>
+      </div>
+      <p id="mkg-gate-message" class="text-xs font-semibold text-slate-600 mt-3" role="status"></p>
+      <p class="text-[10px] text-slate-400 mt-3">By continuing, you agree to be contacted by MKG GLOBAL regarding your registration and enquiries.</p>
+    </div>
+  </div>
+  <script>
+    let customerAuthenticated = false;
+    let mkgWidgetReady = false;
+    let mkgOtpReqId = '';
+    let mkgPendingProductId = '';
+    let mkgCustomerWidget = null;
+    function openCustomerGate(productId) {
+      mkgPendingProductId = productId || (activeModalItem && activeModalItem.id) || '';
+      const el = document.getElementById('mkg-customer-gate');
+      el.classList.remove('hidden'); el.classList.add('flex');
+      document.getElementById('mkg-gate-message').textContent = '';
+      mkgLoadWidget().catch(err => document.getElementById('mkg-gate-message').textContent = err.message || 'OTP service unavailable.');
+    }
+    function closeCustomerGate() {
+      const el = document.getElementById('mkg-customer-gate');
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+    async function mkgLoadWidget() {
+      if (mkgWidgetReady) return;
+      const response = await fetch('/api/customer/widget-config', { cache: 'no-store' });
+      const config = await response.json();
+      if (!response.ok) throw new Error(config.error || 'OTP configuration unavailable.');
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://verify.msg91.com/otp-provider.js';
+        script.onload = resolve; script.onerror = () => reject(new Error('Could not load MSG91 OTP widget.'));
+        document.head.appendChild(script);
+      });
+      window.mkgOtpConfiguration = {
+        widgetId: config.widgetId,
+        tokenAuth: config.tokenAuth,
+        exposeMethods: true,
+        captchaRenderId: 'mkg-captcha',
+        success: () => {},
+        failure: error => { document.getElementById('mkg-gate-message').textContent = 'OTP verification failed. Please try again.'; }
+      };
+      if (typeof window.initSendOTP !== 'function') throw new Error('MSG91 widget did not initialize.');
+      window.initSendOTP(window.mkgOtpConfiguration);
+      mkgWidgetReady = true;
+    }
+    function mkgSendOtp(resend) {
+      const email = document.getElementById('mkg-customer-email').value.trim().toLowerCase();
+      const msg = document.getElementById('mkg-gate-message');
+      if (!email) { msg.textContent = 'Please enter your email address.'; return; }
+      mkgLoadWidget().then(() => {
+        const success = data => {
+          mkgOtpReqId = data && (data.message || data.reqId || data.requestId) || '';
+          if (!mkgOtpReqId) { msg.textContent = 'OTP request did not return a request ID. Please retry.'; return; }
+          document.getElementById('mkg-register-fields').classList.add('hidden');
+          document.getElementById('mkg-otp-fields').classList.remove('hidden');
+          msg.textContent = 'OTP sent to ' + email + '. Please check your inbox and spam folder.';
+        };
+        const failure = error => { msg.textContent = 'Could not send OTP. Please check the email and try again.'; };
+        if (resend && typeof window.retryOtp === 'function') {
+          window.retryOtp(null, success, failure, mkgOtpReqId);
+        } else if (typeof window.sendOtp === 'function') {
+          window.sendOtp(email, success, failure);
+        } else { msg.textContent = 'OTP widget is not ready. Refresh and try again.'; }
+      }).catch(error => msg.textContent = error.message || 'OTP service unavailable.');
+    }
+    function mkgVerifyOtp() {
+      const otp = document.getElementById('mkg-customer-otp').value.trim();
+      const email = document.getElementById('mkg-customer-email').value.trim().toLowerCase();
+      const name = document.getElementById('mkg-customer-name').value.trim();
+      const city = document.getElementById('mkg-customer-city').value.trim();
+      const msg = document.getElementById('mkg-gate-message');
+      if (!name || !city || !email || !otp || !mkgOtpReqId) { msg.textContent = 'Please complete your details and enter the OTP.'; return; }
+      if (typeof window.verifyOtp !== 'function') { msg.textContent = 'OTP widget is not ready. Refresh and try again.'; return; }
+      window.verifyOtp(otp, async data => {
+        const accessToken = data && (data.message || data.accessToken || data.token);
+        if (!accessToken) { msg.textContent = 'OTP verified but access token was not received.'; return; }
+        msg.textContent = 'OTP verified. Completing registration...';
+        try {
+          const response = await fetch('/api/customer/verify', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ name, city, email, accessToken })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Registration failed.');
+          customerAuthenticated = true;
+          closeCustomerGate();
+          await loadInventory();
+          if (mkgPendingProductId) openProductModal(mkgPendingProductId, false);
+          msg.textContent = '';
+        } catch (error) { msg.textContent = error.message || 'Could not complete registration.'; }
+      }, error => { msg.textContent = 'Invalid OTP. Please check and try again.'; }, mkgOtpReqId);
+    }
   </script>
 </body>
 </html>
