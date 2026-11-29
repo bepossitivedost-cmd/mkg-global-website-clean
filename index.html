@@ -534,6 +534,7 @@
           <div class="mt-4 flex items-baseline gap-2.5">
             <span id="modal-selling-price" class="text-2xl sm:text-3xl font-black text-mkgTeal">₹0</span>
             <span id="modal-mrp-price" class="text-xs text-slate-400 line-through">₹0</span>
+            <span id="modal-b2b-price" class="text-xs font-black text-orange-700"></span>
             <span id="modal-savings-badge" class="text-[10.5px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">Save 20%</span>
           </div>
 
@@ -2856,7 +2857,7 @@
       const mrp = customerAuthenticated ? cleanPrice(item.MRP) : 0;
       const dealPrice = customerAuthenticated ? cleanPrice(item.SuperDealPrice) : 0;
       document.getElementById('modal-mrp-price').innerText = mrp > 0 ? formatINR(mrp) : '';
-      if (customerAuthenticated && Number(item.B2BPrice || 0) > 0) document.getElementById('modal-mrp-price').innerText += '  •  B2B ' + formatINR(item.B2BPrice);
+      document.getElementById('modal-b2b-price').innerText = customerAuthenticated && Number(item.B2BPrice || 0) > 0 ? 'B2B ' + formatINR(item.B2BPrice) : '';
 
       const savingsBadge = document.getElementById('modal-savings-badge');
       if (mrp > 0 && dealPrice < mrp) {
