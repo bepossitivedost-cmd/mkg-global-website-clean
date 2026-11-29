@@ -2372,6 +2372,7 @@ function openProductFromUrl() {
         <input id="mkg-customer-name" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="Full Name" autocomplete="name">
         <input id="mkg-customer-city" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="City" autocomplete="address-level2">
         <input id="mkg-customer-email" type="email" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm" placeholder="Email Address" autocomplete="email">
+        <label class="flex items-start gap-2 text-[11px] text-slate-600"><input id="mkg-customer-consent" type="checkbox" class="mt-0.5" required><span>I agree to MKG GLOBAL using these details to create my account and respond to my enquiries.</span></label>
         <div id="mkg-captcha" class="min-h-[10px]"></div>
         <button id="mkg-send-otp" type="button" onclick="mkgSendOtp()" class="w-full rounded-xl bg-mkgTeal text-white font-black py-3">Send Email OTP</button>
       </div>
@@ -2428,6 +2429,7 @@ function openProductFromUrl() {
       const email = document.getElementById('mkg-customer-email').value.trim().toLowerCase();
       const msg = document.getElementById('mkg-gate-message');
       if (!email) { msg.textContent = 'Please enter your email address.'; return; }
+      if (!resend && !document.getElementById('mkg-customer-consent').checked) { msg.textContent = 'Please accept the registration consent to continue.'; return; }
       mkgLoadWidget().then(() => {
         const success = data => {
           mkgOtpReqId = data && (data.message || data.reqId || data.requestId) || '';
