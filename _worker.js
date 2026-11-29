@@ -322,6 +322,10 @@ async function customerVerify(request, env) {
     return json({ error: 'Could not save customer registration. Please try again.' }, 500);
   }
 }
+async function customerWidgetConfig(env) {
+  if (!cleanText(env.MSG91_AUTH_TOKEN)) return json({ error: 'OTP widget token is not configured.' }, 503);
+  return json({ widgetId: '366b436b4e51313635383339', tokenAuth: cleanText(env.MSG91_AUTH_TOKEN) }, 200, { 'cache-control': 'no-store' });
+}
 async function customerLogout(request, env) {
   const token = customerSessionToken(request);
   if (token && env.MKG_CUSTOMERS) {
@@ -625,6 +629,7 @@ export default {
     if ((url.pathname === '/admin' || url.pathname === '/admin/') && request.method === 'GET') return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
     if (url.pathname === '/api/admin/login' && request.method === 'POST') return login(request, env);
     if (url.pathname === '/api/customer/verify' && request.method === 'POST') return customerVerify(request, env);
+    if (url.pathname === '/api/customer/widget-config' && request.method === 'GET') return customerWidgetConfig(env);
     if (url.pathname === '/api/customer/logout' && request.method === 'POST') return customerLogout(request, env);
     if (url.pathname === '/api/customer/session' && request.method === 'GET') return json({ authenticated: !!(await getCustomer(request, env)), customer: await getCustomer(request, env) }, 200, { 'cache-control': 'no-store' });
     if (url.pathname === '/api/admin/logout' && request.method === 'POST') return logout(request, env);
