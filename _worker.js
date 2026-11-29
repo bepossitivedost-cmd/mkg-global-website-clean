@@ -655,7 +655,8 @@ export default {
       return new Response('User-agent: *\\nAllow: /\\nSitemap: ' + new URL('/sitemap.xml', request.url).toString() + '\\n', { headers: { 'content-type':'text/plain; charset=utf-8', 'cache-control':'public, max-age=3600' } });
     }
     if (url.pathname === '/inventory.seed.json') return new Response('Not found', { status: 404 });
-    if (url.pathname === '/google-product-feed.xml') {\n      return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });
+    if (url.pathname === '/google-product-feed.xml') {
+      return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });
       /*
       const items=await getInventory(env,request);
       return new Response(googleProductXml(items,new URL(request.url).origin), {
