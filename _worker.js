@@ -690,7 +690,8 @@ export default {
         // cannot turn a direct product URL into a plain homepage.
         return new Response(html,{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
       }
-      const pageItem = (await getCustomer(request, env)) ? item : hideCustomerPrices(item);\n      return new Response(productSeoHtml(pageItem,request.url,html),{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
+      const pageItem = (await getCustomer(request, env)) ? item : hideCustomerPrices(item);
+      return new Response(productSeoHtml(pageItem,request.url,html),{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
     }
     return env.ASSETS.fetch(request);
   }
