@@ -623,7 +623,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if ((url.pathname === '/admin' || url.pathname === '/admin/') && request.method === 'GET') return env.ASSETS.fetch(new Request(new URL('/admin.html', request.url), request));
-    if (url.pathname === '/api/admin/login' && request.method === 'POST') return login(request, env);\n    if (url.pathname === '/api/customer/verify' && request.method === 'POST') return customerVerify(request, env);\n    if (url.pathname === '/api/customer/logout' && request.method === 'POST') return customerLogout(request, env);\n    if (url.pathname === '/api/customer/session' && request.method === 'GET') return json({ authenticated: !!(await getCustomer(request, env)), customer: await getCustomer(request, env) }, 200, { 'cache-control': 'no-store' });
+    if (url.pathname === '/api/admin/login' && request.method === 'POST') return login(request, env);
+    if (url.pathname === '/api/customer/verify' && request.method === 'POST') return customerVerify(request, env);
+    if (url.pathname === '/api/customer/logout' && request.method === 'POST') return customerLogout(request, env);
+    if (url.pathname === '/api/customer/session' && request.method === 'GET') return json({ authenticated: !!(await getCustomer(request, env)), customer: await getCustomer(request, env) }, 200, { 'cache-control': 'no-store' });
     if (url.pathname === '/api/admin/logout' && request.method === 'POST') return logout(request, env);
     if (url.pathname === '/api/admin/session' && request.method === 'GET') return json({ authenticated: await isAdmin(request, env) });
     if (url.pathname === '/api/inventory' && request.method === 'GET') { const items = await getInventory(env, request); const customer = await getCustomer(request, env); return json(customer ? items : items.map(hideCustomerPrices), 200, { 'cache-control': 'no-store' }); }
@@ -651,13 +654,17 @@ export default {
     if (url.pathname === '/robots.txt') {
       return new Response('User-agent: *\\nAllow: /\\nSitemap: ' + new URL('/sitemap.xml', request.url).toString() + '\\n', { headers: { 'content-type':'text/plain; charset=utf-8', 'cache-control':'public, max-age=3600' } });
     }
-    if (url.pathname === '/inventory.seed.json') return new Response('Not found', { status: 404 });\n    if (url.pathname === '/google-product-feed.xml') {\n      return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });\n      /*
+    if (url.pathname === '/inventory.seed.json') return new Response('Not found', { status: 404 });
+    if (url.pathname === '/google-product-feed.xml') {\n      return new Response('Product feed disabled while customer pricing is private.', { status: 404, headers: { 'cache-control': 'no-store' } });
+      /*
       const items=await getInventory(env,request);
       return new Response(googleProductXml(items,new URL(request.url).origin), {
         headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=300'}
       });
     }
-      */\n    }\n    if (url.pathname === '/sitemap.xml') {
+      */
+    }
+    if (url.pathname === '/sitemap.xml') {
       const items=await getInventory(env,request);
       return new Response(sitemapXml(items,new URL(request.url).origin), { headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=300'} });
     }
