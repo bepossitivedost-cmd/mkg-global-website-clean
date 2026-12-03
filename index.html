@@ -690,7 +690,7 @@
       </div>
 
       <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
-        <div id="cart-moq-status" class="hidden" aria-hidden="true"></div>
+        <div id="cart-moq-status" class="rounded-lg px-3 py-2 text-[11px] font-bold" style="display:none"></div>
         <div class="space-y-2">
           <input type="text" id="cust-name" placeholder="Your Full Name *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal">
           <input type="tel" id="cust-phone" placeholder="Your WhatsApp Mobile Number *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal">
@@ -1925,8 +1925,8 @@ function openProductFromUrl() {
 
     function getMoqStatus() {
       const cartTotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
-      const hasAccessories = cart.some(item => String(item.itemRef?.Category || '').trim().toLowerCase() === 'accessories');
-      const phoneItems = cart.filter(item => ['phone','smartphone','mobile','mobiles'].includes(String(item.itemRef?.Category || '').trim().toLowerCase()));
+      const hasAccessories = cart.some(item => String(item.itemRef?.Category || '').trim().toLowerCase().includes('accessor'));
+      const phoneItems = cart.filter(item => String(item.itemRef?.Category || '').trim().toLowerCase().includes('phone') || ['smartphone','mobile','mobiles'].includes(String(item.itemRef?.Category || '').trim().toLowerCase()));
       const hasPhones = phoneItems.length > 0;
       const phoneUnits = phoneItems.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
       const mixed = hasAccessories && hasPhones;
