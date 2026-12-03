@@ -694,7 +694,22 @@
         <div class="space-y-2">
           <input type="text" id="cust-name" placeholder="Your Full Name *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal">
           <input type="tel" id="cust-phone" placeholder="Your WhatsApp Mobile Number *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal">
-          <textarea id="cust-address" rows="2" placeholder="Full Delivery Address & Pincode *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal resize-none"></textarea>
+          <div id="delivery-choice" class="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+            <div class="text-xs font-black text-slate-800">Delivery Method *</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-xs font-bold"><input type="radio" name="delivery-method" value="doorstep" checked onchange="updateDeliveryUI()" class="accent-teal-700"> Doorstep Delivery</label>
+              <label class="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-xs font-bold"><input type="radio" name="delivery-method" value="pickup" onchange="updateDeliveryUI()" class="accent-teal-700"> Self Pickup</label>
+            </div>
+            <div id="doorstep-fields" class="space-y-2">
+              <select id="cust-state" onchange="updateDeliveryUI()" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl">
+                <option value="">Select State *</option>
+                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Lakshadweep</option><option>Puducherry</option>
+              </select>
+              <textarea id="cust-address" rows="2" placeholder="Full Delivery Address & Pincode *" class="w-full text-xs font-bold px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-mkgTeal resize-none"></textarea>
+            </div>
+            <div class="flex items-center justify-between text-xs"><span class="text-slate-600 font-semibold">Delivery Charges</span><strong id="delivery-charge-display" class="text-slate-900">Select state</strong></div>
+            <div class="flex items-center justify-between text-xs border-t border-slate-100 pt-2"><span class="text-slate-600 font-semibold">Order Total</span><strong id="checkout-total-display" class="text-mkgTeal">₹0</strong></div>
+          </div>
         </div>
 
         <div class="pt-2 border-t border-slate-200">
@@ -1813,6 +1828,8 @@ function openProductFromUrl() {
           </div>
         `;
         grandTotalElem.innerText = '₹0';
+        renderMoqStatus();
+        updateDeliveryUI();
         return;
       }
 
@@ -1851,7 +1868,8 @@ function openProductFromUrl() {
       });
 
       grandTotalElem.innerText = formatINR(sum);
-      renderMoqStatus(sum);
+      renderMoqStatus();
+      updateDeliveryUI();
     }
 
     function adjustCartQty(idx, delta) {
@@ -1907,26 +1925,39 @@ function openProductFromUrl() {
 
     function getMoqStatus() {
       const cartTotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
-      return {
-        accessoryValue: 0,
-        cartTotal,
-        hasAccessories: cart.some(item => String(item.itemRef?.Category || '').trim().toLowerCase() === 'accessories'),
-        hasDevices: cart.some(item => {
-          const cat = String(item.itemRef?.Category || '').trim().toLowerCase();
-          return cat === 'phone' || cat === 'smartphone' || cat === 'laptop';
-        }),
-        accessoriesOnly: false,
-        requiredMov: 0,
-        orderValueOk: true
-      };
+      const hasAccessories = cart.some(item => String(item.itemRef?.Category || '').trim().toLowerCase() === 'accessories');
+      const phoneItems = cart.filter(item => ['phone','smartphone','mobile','mobiles'].includes(String(item.itemRef?.Category || '').trim().toLowerCase()));
+      const hasPhones = phoneItems.length > 0;
+      const phoneUnits = phoneItems.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      const mixed = hasAccessories && hasPhones;
+      const requiredMov = hasAccessories ? 50000 : 0;
+      const phoneQtyOk = !hasPhones || hasAccessories || phoneUnits >= 5;
+      const orderValueOk = requiredMov === 0 || cartTotal >= requiredMov;
+      return { cartTotal, hasAccessories, hasPhones, phoneUnits, mixed, requiredMov, phoneQtyOk, orderValueOk, eligible: phoneQtyOk && orderValueOk };
     }
 
-    function renderMoqStatus(total) {
-      const existing = document.getElementById('cart-moq-status');
-      if (existing) existing.style.display = 'none';
+    function renderMoqStatus() {
+      const el = document.getElementById('cart-moq-status');
+      if (!el) return;
+      const m = getMoqStatus();
+      let message = '';
+      if (m.mixed) message = 'Mixed cart: Phones + Accessories combined minimum order value is ₹50,000.';
+      else if (m.hasAccessories) message = 'Accessories minimum order value: ₹50,000.';
+      else if (m.hasPhones) message = 'Phones minimum quantity: 5 units.';
+      if (!m.eligible) message += m.requiredMov ? ' Add ' + formatINR(Math.max(0,m.requiredMov-m.cartTotal)) + ' more to continue.' : ' Add ' + Math.max(0,5-m.phoneUnits) + ' more phone unit(s) to continue.';
+      else if (message) message += ' MOQ requirement met.';
+      el.textContent = message;
+      el.className = 'rounded-lg px-3 py-2 text-[11px] font-bold ' + (m.eligible ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800');
+      el.style.display = message ? 'block' : 'none';
     }
 
     function validateMoqBeforeCheckout() {
+      const m = getMoqStatus();
+      if (!m.eligible) {
+        renderMoqStatus();
+        alert(m.requiredMov ? 'Minimum order value is ₹50,000 for Accessories and mixed carts.' : 'Minimum order quantity for Phones is 5 units.');
+        return false;
+      }
       return true;
     }
 
@@ -1942,7 +1973,36 @@ function openProductFromUrl() {
     }
 
     function calculateCartGrandTotal() {
-      return cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+      return cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0) + getDeliveryCharge();
+    }
+
+    function getDeliveryMethod() {
+      return document.querySelector('input[name="delivery-method"]:checked')?.value || 'doorstep';
+    }
+
+    function getDeliveryCharge() {
+      if (getDeliveryMethod() === 'pickup') return 0;
+      const state = document.getElementById('cust-state')?.value || '';
+      if (!state) return 0;
+      return ['Uttar Pradesh','Haryana','Punjab','Rajasthan','Delhi'].includes(state) ? 1000 : 1800;
+    }
+
+    function updateDeliveryUI() {
+      const pickup = getDeliveryMethod() === 'pickup';
+      const fields = document.getElementById('doorstep-fields');
+      if (fields) fields.classList.toggle('hidden', pickup);
+      const address = document.getElementById('cust-address');
+      const state = document.getElementById('cust-state');
+      if (address) address.required = !pickup;
+      if (state) state.required = !pickup;
+      const charge = getDeliveryCharge();
+      const chargeText = document.getElementById('delivery-charge-display');
+      const totalText = document.getElementById('checkout-total-display');
+      const subtotal = cart.reduce((sum,item)=>sum+(item.unitPrice*item.qty),0);
+      if (chargeText) chargeText.textContent = pickup ? '₹0 (Self Pickup)' : (state?.value ? formatINR(charge) : 'Select state');
+      if (totalText) totalText.textContent = formatINR(subtotal + charge);
+      const cartTotal = document.getElementById('cart-grand-total');
+      if (cartTotal) cartTotal.textContent = formatINR(subtotal + charge);
     }
 
     function toggleGstFields() {
@@ -1976,8 +2036,10 @@ function openProductFromUrl() {
       const name = document.getElementById('cust-name').value.trim();
       const phone = document.getElementById('cust-phone').value.trim();
       const address = document.getElementById('cust-address').value.trim();
-      if (!name || !phone || !address) {
-        alert("Please enter your Full Name, WhatsApp Number, and Delivery Address.");
+      const pickup = getDeliveryMethod() === 'pickup';
+      const state = document.getElementById('cust-state')?.value || '';
+      if (!name || !phone || (!pickup && (!address || !state))) {
+        alert(pickup ? "Please enter your Full Name and WhatsApp Number." : "Please enter your Full Name, WhatsApp Number, State and Delivery Address.");
         return;
       }
       if (getGstDetails() === null) return;
@@ -2037,9 +2099,12 @@ function openProductFromUrl() {
       const name = document.getElementById('cust-name').value.trim();
       const phone = document.getElementById('cust-phone').value.trim();
       const address = document.getElementById('cust-address').value.trim();
+      const pickup = getDeliveryMethod() === 'pickup';
+      const state = document.getElementById('cust-state')?.value || '';
+      const deliveryCharge = getDeliveryCharge();
 
-      if (!name || !phone || !address) {
-        alert("Please enter your Full Name, WhatsApp Number, and Delivery Address.");
+      if (!name || !phone || (!pickup && (!address || !state))) {
+        alert(pickup ? "Please enter your Full Name and WhatsApp Number." : "Please enter your Full Name, WhatsApp Number, State and Delivery Address.");
         return;
       }
 
@@ -2066,13 +2131,16 @@ function openProductFromUrl() {
         `*Customer Details:*\n` +
         `👤 Name: ${name}\n` +
         `📱 WhatsApp: ${phone}\n` +
-        `📍 Address: ${address}\n` +
+        `🚚 Delivery: ${pickup ? 'Self Pickup (₹0)' : 'Doorstep Delivery'}\n` +
+        (pickup ? '' : `🗺️ State: ${state}\n📍 Address: ${address}\n`) +
         `----------------------------------------\n` +
         `${gstLine}\n` +
         `----------------------------------------\n` +
         `*Order Items:*${orderLines}\n` +
         `----------------------------------------\n` +
-        `💰 *Grand Total: ${formatINR(grandTotal)}*\n` +
+        `💰 *Products Total: ${formatINR(grandTotal)}*\n` +
+        `🚚 *Delivery Charges: ${formatINR(deliveryCharge)}*\n` +
+        `💰 *Final Payable: ${formatINR(grandTotal + deliveryCharge)}*\n` +
         `${paymentLine}\n` +
         `----------------------------------------\n` +
         `Please verify payment and confirm the order.`;
