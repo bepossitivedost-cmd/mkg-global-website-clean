@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 480" role="img" aria-labelledby="title desc">
+<title id="title">1 Realme Watch Free with Every Phone Purchase</title><desc id="desc">Special offer featuring smartphones and a Realme smartwatch.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#031b3d"/><stop offset=".48" stop-color="#075b9e"/><stop offset="1" stop-color="#171044"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff36a"/><stop offset=".45" stop-color="#ffc400"/><stop offset="1" stop-color="#e78b00"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#a90018"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#178fff"/><stop offset="1" stop-color="#062d78"/></linearGradient>
+ <linearGradient id="steel" x2="1" y2="1"><stop stop-color="#f8fbff"/><stop offset=".45" stop-color="#8da5bf"/><stop offset="1" stop-color="#34475d"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1800" height="480" fill="url(#bg)"/>
+<path d="M0 400 Q330 240 650 430 T1300 350 T1800 400" fill="none" stroke="#19d9ff" stroke-width="5" opacity=".55" filter="url(#glow)"/>
+<circle cx="1535" cy="230" r="205" fill="none" stroke="#00d9ff" stroke-width="5" opacity=".65" filter="url(#glow)"/>
+<circle cx="1535" cy="230" r="175" fill="none" stroke="#a34aff" stroke-width="3" opacity=".55"/>
+<!-- Phones -->
+<g filter="url(#shadow)">
+ <rect x="75" y="95" width="145" height="300" rx="25" fill="url(#steel)" stroke="#dcecff" stroke-width="5"/>
+ <rect x="88" y="109" width="119" height="270" rx="17" fill="#cbd9e8"/><rect x="102" y="121" width="54" height="54" rx="14" fill="#263b52"/><circle cx="119" cy="139" r="10" fill="#111c2a"/><circle cx="140" cy="157" r="10" fill="#111c2a"/><circle cx="120" cy="160" r="7" fill="#d7e8ff"/>
+ <rect x="235" y="70" width="145" height="325" rx="25" fill="#8e73c8" stroke="#d9c9ff" stroke-width="5"/><rect x="248" y="84" width="119" height="296" rx="17" fill="#b7a4df"/><rect x="260" y="97" width="55" height="55" rx="14" fill="#332b52"/><circle cx="278" cy="115" r="9" fill="#101728"/><circle cx="298" cy="137" r="9" fill="#101728"/>
+ <rect x="395" y="105" width="145" height="290" rx="25" fill="#a8cbbd" stroke="#e0fff3" stroke-width="5"/><rect x="408" y="119" width="119" height="260" rx="17" fill="#d5e8df"/><rect x="420" y="132" width="55" height="55" rx="14" fill="#345b50"/><circle cx="438" cy="150" r="9" fill="#101c1b"/><circle cx="458" cy="173" r="9" fill="#101c1b"/>
+</g>
+<g font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">
+ <path d="M80 25 H505 L470 90 H45 Z" fill="url(#red)" stroke="#ff8585" stroke-width="3" filter="url(#shadow)"/>
+ <text x="275" y="68" font-size="40" fill="#fff">SPECIAL OFFER</text>
+ <path d="M590 65 Q590 40 620 40 H1290 Q1320 40 1320 70 L1300 215 Q1297 240 1265 240 H610 Q580 240 585 210 Z" fill="url(#gold)" stroke="#fff18a" stroke-width="5" filter="url(#shadow)"/>
+ <text x="955" y="166" font-size="94" fill="#101010" letter-spacing="-3">1 REALME WATCH</text>
+ <path d="M650 255 H1190 Q1220 255 1220 285 V370 Q1220 400 1190 400 H650 Q620 400 620 370 V285 Q620 255 650 255Z" fill="url(#red)" stroke="#ffb0a0" stroke-width="5" filter="url(#shadow)"/>
+ <text x="915" y="360" font-size="112" fill="#fff" font-style="italic">FREE</text>
+ <path d="M600 420 H1320 L1290 468 H630 Z" fill="url(#blue)" stroke="#52caff" stroke-width="4"/>
+ <text x="960" y="455" font-size="37" fill="#fff">WITH EVERY PHONE PURCHASE</text>
+</g>
+<!-- Smartwatch and box -->
+<g filter="url(#shadow)">
+ <path d="M1515 20 Q1570 20 1570 75 V400 Q1570 450 1515 450 H1460 Q1410 450 1410 400 V75 Q1410 20 1460 20Z" fill="#111923" stroke="#52657b" stroke-width="5"/>
+ <rect x="1390" y="110" width="210" height="235" rx="48" fill="#050a12" stroke="url(#steel)" stroke-width="10"/>
+ <rect x="1408" y="128" width="174" height="199" rx="34" fill="#071526"/>
+ <text x="1495" y="175" fill="#ffe000" font-size="28" font-family="Arial" text-anchor="middle">realme</text>
+ <text x="1495" y="225" fill="#fff" font-size="44" font-weight="bold" font-family="Arial" text-anchor="middle">09:30</text>
+ <circle cx="1495" cy="270" r="37" fill="none" stroke="#ff3c8e" stroke-width="13" stroke-dasharray="70 160" transform="rotate(-90 1495 270)"/>
+ <circle cx="1495" cy="270" r="37" fill="none" stroke="#00cfff" stroke-width="13" stroke-dasharray="70 160" transform="rotate(30 1495 270)"/>
+ <circle cx="1495" cy="270" r="37" fill="none" stroke="#a4e833" stroke-width="13" stroke-dasharray="70 160" transform="rotate(150 1495 270)"/>
+ <rect x="1625" y="65" width="145" height="330" rx="8" fill="#ffca05" stroke="#fff18a" stroke-width="4"/>
+ <text x="1698" y="135" font-size="32" fill="#111" font-family="Arial">realme</text><text x="1698" y="180" font-size="30" fill="#111" font-family="Arial">Watch</text>
+ <rect x="1660" y="220" width="75" height="115" rx="18" fill="#101923"/><rect x="1667" y="230" width="61" height="93" rx="12" fill="#071526"/>
+ <text x="1698" y="270" font-size="17" fill="#fff" font-family="Arial" text-anchor="middle">09:30</text>
+ <circle cx="1698" cy="294" r="15" fill="none" stroke="#00d5ff" stroke-width="6"/><circle cx="1698" cy="294" r="8" fill="none" stroke="#ff3b8c" stroke-width="5"/>
+</g>
+<g font-family="Arial,sans-serif" font-weight="bold"><text x="900" y="28" fill="#fff" opacity=".0">MKG Global</text></g>
+</svg>
