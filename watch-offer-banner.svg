@@ -24,7 +24,7 @@
  <path d="M80 25 H505 L470 90 H45 Z" fill="url(#red)" stroke="#ff8585" stroke-width="3" filter="url(#shadow)"/>
  <text x="275" y="68" font-size="40" fill="#fff">SPECIAL OFFER</text>
  <path d="M590 65 Q590 40 620 40 H1290 Q1320 40 1320 70 L1300 215 Q1297 240 1265 240 H610 Q580 240 585 210 Z" fill="url(#gold)" stroke="#fff18a" stroke-width="5" filter="url(#shadow)"/>
- <text x="955" y="166" font-size="94" fill="#101010" letter-spacing="-3">1 REALME WATCH</text>
+ <text x="955" y="166" font-size="66" fill="#101010" letter-spacing="-2">1 REALME WATCH</text>
  <path d="M650 255 H1190 Q1220 255 1220 285 V370 Q1220 400 1190 400 H650 Q620 400 620 370 V285 Q620 255 650 255Z" fill="url(#red)" stroke="#ffb0a0" stroke-width="5" filter="url(#shadow)"/>
  <text x="915" y="360" font-size="112" fill="#fff" font-style="italic">FREE</text>
  <path d="M600 420 H1320 L1290 468 H630 Z" fill="url(#blue)" stroke="#52caff" stroke-width="4"/>
