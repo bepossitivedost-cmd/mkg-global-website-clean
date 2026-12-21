@@ -674,7 +674,8 @@ export default {
       if (!item) return json({ error: 'Product not found.' }, 404, { 'cache-control': 'no-store' });
       return json((await getCustomer(request, env)) ? item : hideCustomerPrices(item), 200, { 'cache-control': 'no-store' });
     }
-    if (url.pathname === '/api/admin/missing-images-report' && request.method === 'GET') return handleMissingImagesReport(request, env);\n    if (url.pathname === '/api/admin/image' && request.method === 'POST') return handleImageUpload(request, env);
+    if (url.pathname === '/api/admin/missing-images-report' && request.method === 'GET') return handleMissingImagesReport(request, env);
+    if (url.pathname === '/api/admin/image' && request.method === 'POST') return handleImageUpload(request, env);
     if (url.pathname === '/api/admin/clear-images' && request.method === 'POST') return handleClearAllImages(request, env);
     if (url.pathname === '/api/admin/csv' && request.method === 'POST') return handleCsvUpload(request, env);
     if (url.pathname === '/api/admin/price-merge' && request.method === 'POST') return handlePriceMergeUpload(request, env);
