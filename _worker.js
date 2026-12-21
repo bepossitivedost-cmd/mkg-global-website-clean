@@ -514,7 +514,7 @@ async function handlePriceMergeUpload(request, env) {
       if (idx.condition >= 0 && cleanText(row[idx.condition])) copy.Condition = cleanText(row[idx.condition]);
       if (idx.box >= 0 && cleanText(row[idx.box])) copy.BoxAndAcc = cleanText(row[idx.box]);
       if (idx.grade >= 0 && cleanText(row[idx.grade])) copy.Grade = cleanText(row[idx.grade]);
-      if (idx.qty >= 0 && num(row[idx.qty]) > 0) copy.Qty = num(row[idx.qty]);
+      if (idx.qty >= 0 && cleanText(row[idx.qty]) !== '') copy.Qty = Math.max(0, num(row[idx.qty]));
       if (idx.warranty >= 0 && cleanText(row[idx.warranty])) copy.Warranty = cleanText(row[idx.warranty]);
       if (idx.specs >= 0 && cleanText(row[idx.specs])) copy.Specs = cleanText(row[idx.specs]);
       if (idx.remarks >= 0 && cleanText(row[idx.remarks])) copy.SpecialRemarks = cleanText(row[idx.remarks]);
@@ -543,7 +543,7 @@ async function handlePriceMergeUpload(request, env) {
       Specs: idx.specs >= 0 ? cleanText(row[idx.specs]) : '',
       BoxAndAcc: idx.box >= 0 && cleanText(row[idx.box]) ? cleanText(row[idx.box]) : 'Brand Box and Original Accessories',
       Grade: idx.grade >= 0 && cleanText(row[idx.grade]) ? cleanText(row[idx.grade]) : 'A+',
-      Qty: idx.qty >= 0 && num(row[idx.qty]) > 0 ? num(row[idx.qty]) : 1,
+      Qty: idx.qty >= 0 && cleanText(row[idx.qty]) !== '' ? Math.max(0, num(row[idx.qty])) : 1,
       Warranty: idx.warranty >= 0 && cleanText(row[idx.warranty]) ? cleanText(row[idx.warranty]) : '15 Days QC',
       MRP: mrp,
       SuperDealPrice: deal,
