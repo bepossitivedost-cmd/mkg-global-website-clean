@@ -54,18 +54,18 @@
   <section class="bg-white rounded-2xl border p-5 shadow-sm">
     <h2 class="text-lg font-black">2. Safe Price Update & New Products</h2>
     <p class="text-sm text-slate-500 mt-1">
-      Update prices by Product ID and add new products without changing existing product images or Product IDs.
-      This is the recommended option for price changes.
+      Update quantities and prices by Product ID, and add new products without changing existing product images or Product IDs.
+      Quantity 0 is accepted and marks an existing phone as out of stock.
     </p>
     <button type="button" onclick="exportInventoryCsv()" class="mt-4 w-full py-3 rounded-xl border-2 border-teal-700 text-teal-800 bg-teal-50 font-black">Download Existing Products CSV</button>
     <p class="text-xs text-slate-500 mt-2">Exports current Product IDs, names, categories and available prices from the inventory currently loaded by this admin panel.</p>
     <div class="drop rounded-2xl p-6 text-center mt-4">
       <input id="priceMergeCsv" type="file" accept=".csv,text/csv" class="hidden">
       <button onclick="document.getElementById('priceMergeCsv').click()" class="w-auto px-6 py-3 rounded-xl bg-teal-700 text-white font-black">Choose Price Update CSV</button>
-      <p id="priceMergeName" class="text-xs text-slate-500 mt-3">Product ID + MRP + Super Deal Price required</p>
+      <p id="priceMergeName" class="text-xs text-slate-500 mt-3">Product ID + Qty + price columns supported</p>
     </div>
     <button id="priceMergeUpload" onclick="uploadPriceMerge()" class="mt-4 w-full py-3 rounded-xl bg-emerald-700 text-white font-black">
-      Apply Safe Price Update
+      Apply Safe Inventory Update
     </button>
     <div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 font-semibold">
       ✓ Existing product images are preserved &nbsp;•&nbsp; ✓ Existing Product IDs are preserved &nbsp;•&nbsp; ✓ New products are appended safely
