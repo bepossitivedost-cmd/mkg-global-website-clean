@@ -385,6 +385,35 @@ async function getInventory(env, request) {
     return record;
   });}
 
+async function handleMissingImagesReport(request, env) {
+  if (!(await isAdmin(request, env))) return json({ error: 'Unauthorized. Please sign in to the private admin first.' }, 401);
+  if (!env.MKG_IMAGES) return json({ error: 'KV binding MKG_IMAGES is not configured.' }, 500);
+  const raw = await env.MKG_IMAGES.get('inventory');
+  let items = [];
+  try { items = raw ? JSON.parse(raw) : []; } catch {}
+  if (!Array.isArray(items)) items = [];
+  let index = {};
+  let overrides = {};
+  try { index = JSON.parse(await env.MKG_IMAGES.get('image-index') || '{}') || {}; } catch {}
+  try { overrides = JSON.parse(await env.MKG_IMAGES.get('image-overrides') || '{}') || {}; } catch {}
+  const missing = items.filter(item => {
+    const imgs = Array.isArray(overrides[item.id]) && overrides[item.id].length ? overrides[item.id] : (Array.isArray(index[item.id]) ? index[item.id] : []);
+    return !imgs.some(img => img && cleanText(img.url));
+  }).map(item => ({
+    'Product ID': item.id || '',
+    'Product Name': [item.Brand, item.Model].filter(Boolean).join(' '),
+    'Brand': item.Brand || '',
+    'Model': item.Model || '',
+    'Color': item.Color || '',
+    'RAM/Storage': item.RAM_Storage || '',
+    'Category': item.Category || ''
+  }));
+  const headers = ['Product ID','Product Name','Brand','Model','Color','RAM/Storage','Category'];
+  const cell = v => { const t=String(v ?? ''); return /[",\\r\\n]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; };
+  const csv = [headers.join(','), ...missing.map(row => headers.map(h=>cell(row[h])).join(','))].join('\\r\\n');
+  return new Response(csv, { status: 200, headers: { 'content-type':'text/csv; charset=utf-8', 'content-disposition':'attachment; filename="MKG_GLOBAL_Missing_Images_Report.csv"', 'cache-control':'no-store' } });
+}
+
 async function handleImageUpload(request, env) {
   if (!(await isAdmin(request, env))) return json({ error: 'Unauthorized. Please sign in to the private admin first.' }, 401);
   if (!env.MKG_IMAGES) return json({ error: 'KV binding MKG_IMAGES is not configured.' }, 500);
@@ -645,7 +674,7 @@ export default {
       if (!item) return json({ error: 'Product not found.' }, 404, { 'cache-control': 'no-store' });
       return json((await getCustomer(request, env)) ? item : hideCustomerPrices(item), 200, { 'cache-control': 'no-store' });
     }
-    if (url.pathname === '/api/admin/image' && request.method === 'POST') return handleImageUpload(request, env);
+    if (url.pathname === '/api/admin/missing-images-report' && request.method === 'GET') return handleMissingImagesReport(request, env);\n    if (url.pathname === '/api/admin/image' && request.method === 'POST') return handleImageUpload(request, env);
     if (url.pathname === '/api/admin/clear-images' && request.method === 'POST') return handleClearAllImages(request, env);
     if (url.pathname === '/api/admin/csv' && request.method === 'POST') return handleCsvUpload(request, env);
     if (url.pathname === '/api/admin/price-merge' && request.method === 'POST') return handlePriceMergeUpload(request, env);
