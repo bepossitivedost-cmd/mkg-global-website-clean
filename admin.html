@@ -78,6 +78,8 @@
     <label class="block text-xs font-black text-slate-700 mt-4 mb-1">Select Product</label>
     <select id="product" class="w-full border rounded-xl p-3 bg-white"></select>
     <div id="productState" class="mini text-slate-400 mt-2">Loading products…</div>
+    <button type="button" onclick="downloadMissingImagesReport()" class="mt-4 w-full py-3 rounded-xl border-2 border-orange-600 text-orange-700 bg-orange-50 font-black">Download Missing Images Report</button>
+    <p class="text-xs text-slate-500 mt-2">Downloads Product IDs and details for products with no attached image.</p>
     <div id="imagePreview" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4"></div>
     <div class="mt-4 flex items-center gap-3"><label class="flex items-center gap-2 text-sm font-bold"><input id="replace" type="checkbox"> Replace existing product images</label></div>
     <div class="drop rounded-2xl p-6 text-center mt-4">
@@ -214,6 +216,16 @@ async function clearAllImages(){
     await load(true);
   }catch(e){status('Could not remove product images. Check your admin session and KV binding.')}
   finally{b.disabled=false;b.textContent='Remove All Product Images'}
+}
+async function downloadMissingImagesReport(){
+  try{
+    const r=await fetch('/api/admin/missing-images-report',{cache:'no-store'});
+    if(!r.ok){const d=await r.json().catch(()=>({}));return status(d.error||'Could not generate missing images report.');}
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='MKG_GLOBAL_Missing_Images_Report.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    status('Missing images report downloaded.',true);
+  }catch(e){status('Could not download missing images report. Check your admin session.');}
 }
 async function uploadImages(){
   const files=Array.from($('images').files), productId=$('product').value;
