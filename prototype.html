@@ -28,7 +28,7 @@ const state={items:[],filtered:[],selected:null,category:""};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=(o,keys)=>{for(const k of keys){if(o&&o[k]!=null&&String(o[k]).trim()!=='')return o[k]}return ''};
-function images(item){let raw=val(item,['ImageUrl','ImageURL','Images','Image','image_url']);if(Array.isArray(raw))return raw.filter(Boolean);if(typeof raw==='string'){try{const x=JSON.parse(raw);if(Array.isArray(x))return x.map(v=>typeof v==='string'?v:v.url).filter(Boolean)}catch{}return raw.split(/[|,\n]/).map(x=>x.trim()).filter(x=>/^https?:\/\//i.test(x))}return []}
+function images(item){let raw=val(item,['ImageUrl','ImageURL','Images','Image','image_url']);const valid=u=>typeof u==='string'&&u.trim()&&!/^\\s*(javascript:|data:)/i.test(u);if(Array.isArray(raw))return raw.map(v=>typeof v==='string'?v:v?.url).filter(valid);if(typeof raw==='string'){try{const x=JSON.parse(raw);if(Array.isArray(x))return x.map(v=>typeof v==='string'?v:v?.url).filter(valid)}catch{}return raw.split(/[|,\\n]/).map(x=>x.trim()).filter(valid)}return []}
 function video(item){return val(item,['Video_URL','VideoUrl','video_url','VideoURL'])}
 function price(item){return val(item,['RetailPrice'])}
 function condition(item){return String(val(item,['Condition','Category','ProductType'])).toLowerCase()}
